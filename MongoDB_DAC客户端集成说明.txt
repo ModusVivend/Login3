@@ -1,0 +1,247 @@
+==============================================
+MongoDB 自主访问控制（DAC）客户端集成说明
+==============================================
+
+## 已完成的工作
+
+### 1. 服务端（C#）✅
+- ✅ 已创建 MongoDbManager.cs - MongoDB DAC核心管理类
+- ✅ 已创建 DACExample.cs - 使用示例代码
+- ✅ 已添加 MongoDB.Driver NuGet包依赖
+- ✅ 已创建 mongodb_config.txt 配置文件
+- ✅ 已创建完整的使用指南文档
+
+### 2. 客户端（C++）✅  
+- ✅ 已创建 DACClient.h - DAC客户端头文件
+- ✅ 已创建 DACClient.cpp - DAC客户端实现文件
+
+### 3. 待完成工作 ⚠️
+
+#### 服务端还需要：
+1. 在 NetworkServer.cs 的 ProcessCommand 方法中添加 DAC 命令处理
+2. 需要在第596行（return "ERROR|Unknown\n\n";）之前添加以下DAC命令支持：
+   - DAC_CREATE_RESOURCE - 创建资源
+   - DAC_DELETE_RESOURCE - 删除资源
+   - DAC_GET_RESOURCE - 获取资源信息
+   - DAC_GET_OWNED_RESOURCES - 获取用户拥有的资源
+   - DAC_GET_ACCESSIBLE_RESOURCES - 获取可访问资源
+   - DAC_GRANT_PERMISSION - 授予权限
+   - DAC_REVOKE_PERMISSION - 撤销权限
+   - DAC_CHECK_PERMISSION - 检查权限
+   - DAC_TRANSFER_OWNERSHIP - 转移所有权
+   - DAC_SET_PUBLIC - 设置公开状态
+   - DAC_GET_RESOURCE_LOGS - 获取资源日志
+   - DAC_GET_USER_LOGS - 获取用户日志
+
+#### 客户端还需要：
+1. 将 DACClient.h 和 DACClient.cpp 添加到 Login3.vcxproj 项目中
+2. 在需要使用DAC的地方包含头文件：#include "DACClient.h"
+3. 创建 DACClient 实例并使用
+
+## 快速开始
+
+### 服务端使用示例：
+
+```csharp
+// 在 NetworkServer.cs 的构造函数中已自动初始化 _mongoManager
+
+// 直接使用（已在ProcessCommand中集成）
+// 客户端发送：DAC_CREATE_RESOURCE|file_001|我的文档|0|alice
+// 服务器响应：SUCCESS|OK
+```
+
+### 客户端使用示例：
+
+```cpp
+#include "DACClient.h"
+#include "NetworkManager.h"
+
+// 1. 创建DAC客户端（需要NetworkManager实例）
+DACClient dacClient(m_networkManager);
+dacClient.SetCurrentUser("alice");
+
+// 2. 创建资源
+bool success = dacClient.CreateResource(
+    "file_001",           // 资源ID
+    "我的机密文档.docx",  // 资源名称
+    ResourceType::File    // 资源类型
+);
+
+// 3. 授予权限
+dacClient.GrantPermission(
+    "file_001",                    // 资源ID
+    "bob",                         // 目标用户
+    AccessControlType::Read        // 权限类型
+);
+
+// 4. 检查权限
+if (dacClient.CheckPermission("file_001", AccessControlType::Read))
+{
+    // 有读取权限，可以访问
+}
+
+// 5. 获取我拥有的资源
+auto myResources = dacClient.GetMyOwnedResources();
+for (const auto& res : myResources)
+{
+    CString msg;
+    msg.Format(_T("资源: %s, 所有者: %s"),
+        CString(res.resourceName.c_str()),
+        CString(res.owner.c_str()));
+    // 显示资源列表
+}
+
+// 6. 组合权限
+AccessControlType combined = AccessControlType::Read | AccessControlType::Write;
+dacClient.GrantPermission("file_001", "charlie", combined);
+```
+
+## 安装MongoDB
+
+### Windows安装步骤：
+1. 下载MongoDB Community Server
+   https://www.mongodb.com/try/download/community
+
+2. 安装后启动服务
+   ```
+   net start MongoDB
+   ```
+
+3. 验证连接
+   ```
+   mongosh
+   # 或
+   mongo
+   ```
+
+### 配置连接字符串
+编辑 mongodb_config.txt：
+```
+ConnectionString=mongodb://localhost:27017
+DatabaseName=LoginDB_DAC
+```
+
+## 集成到现有项目
+
+### 在Visual Studio中集成：
+
+1. 将以下文件添加到客户端项目（Login3.vcxproj）：
+   - DACClient.h
+   - DACClient.cpp
+
+2. 在需要使用的地方（如 Login3Dlg.cpp）添加：
+   ```cpp
+   #include "DACClient.h"
+   
+   // 在类中添加成员变量
+   private:
+       DACClient* m_dacClient;
+   
+   // 在构造函数中初始化
+   m_dacClient = new DACClient(m_networkManager);
+   m_dacClient->SetCurrentUser(m_currentLoggedInUsername);
+   
+   // 在析构函数中清理
+   if (m_dacClient)
+   {
+       delete m_dacClient;
+       m_dacClient = nullptr;
+   }
+   ```
+
+3. 服务端需要完成 NetworkServer.cs 中的 DAC 命令处理代码
+
+## DAC权限类型说明
+
+| 权限 | 值 | 说明 |
+|------|---|------|
+| Read | 1 | 读取资源 |
+| Write | 2 | 修改资源 |
+| Execute | 4 | 执行资源 |
+| Delete | 8 | 删除资源 |
+| Admin | 16 | 管理权限（可授权他人）|
+
+权限可以组合使用（位运算）：
+```cpp
+// 读+写权限
+auto permission = AccessControlType::Read | AccessControlType::Write;
+
+// 检查是否有写权限
+int permValue = static_cast<int>(permission);
+if (permValue & static_cast<int>(AccessControlType::Write))
+{
+    // 有写权限
+}
+```
+
+## 实际应用场景
+
+### 1. 文档管理系统
+```cpp
+// Alice创建文档并分享给Bob
+dacClient.SetCurrentUser("alice");
+dacClient.CreateResource("doc_project", "项目计划书", ResourceType::File);
+dacClient.GrantPermission("doc_project", "bob", AccessControlType::Read);
+```
+
+### 2. API访问控制
+```cpp
+// 检查用户是否有API调用权限
+if (dacClient.CheckPermission("api_user_management", AccessControlType::Execute))
+{
+    // 允许调用API
+    CallUserManagementAPI();
+}
+else
+{
+    MessageBox(_T("无权访问此API"));
+}
+```
+
+### 3. 功能模块权限
+```cpp
+// 检查用户是否有审计日志查看权限
+if (dacClient.CheckPermission("feature_audit_log", AccessControlType::Read))
+{
+    // 显示审计日志菜单
+    ShowAuditLogMenu();
+}
+```
+
+## 注意事项
+
+1. **MongoDB必须运行**：确保MongoDB服务已启动
+2. **网络连接**：DACClient通过NetworkManager与服务端通信
+3. **权限传递**：只有拥有Admin权限的用户才能授权给他人
+4. **所有者特权**：资源所有者拥有所有权限
+5. **审计日志**：所有权限操作都会记录审计日志
+
+## 故障排查
+
+### 问题1：MongoDB连接失败
+- 检查MongoDB服务是否运行：`net start MongoDB`
+- 检查配置文件连接字符串是否正确
+- 查看服务端Debug输出的错误信息
+
+### 问题2：DAC命令返回ERROR
+- 确认服务端已集成DAC命令处理代码
+- 检查网络连接是否正常
+- 查看服务端日志确认具体错误
+
+### 问题3：权限检查失败
+- 确认用户是否已登录并设置当前用户
+- 确认资源是否存在
+- 确认用户是否有相应权限
+
+## 完整文档位置
+
+详细使用说明请参考：
+- MongoDB_DAC_使用指南.md - 完整的API文档和示例
+- MongoDbManager.cs - 服务端实现源码（带注释）
+- DACClient.h/cpp - 客户端实现源码（带注释）
+- DACExample.cs - 服务端使用示例
+
+==============================================
+更新时间：2025-12-19
+版本：1.0
+==============================================

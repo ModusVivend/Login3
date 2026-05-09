@@ -1,0 +1,5 @@
+password.maxpasswordagedays=1
+user.maxfailedattempts=3
+user.inactivitydays=30
+access.enablecapability=true
+access.mode=hybrid

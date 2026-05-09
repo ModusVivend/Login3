@@ -1,0 +1,54 @@
+最小测试目标
+1. 密码过期：登录应返回 FAILED|MUST_CHANGE_PASSWORD
+2. 账户锁定：连续失败达到阈值后，登录应返回 FAILED|LOCKED
+3. 僵尸账户：超过不活跃阈值后，登录应返回 FAILED|INACTIVE_ACCOUNT
+
+前提
+- 服务端使用 Login3ServerWinForm
+- 数据库已成功连接
+- security_policy.txt 中至少包含：
+  password.maxpasswordagedays=1
+  user.maxfailedattempts=3
+  user.inactivitydays=1
+
+测试用户
+- 用户名：policy_user
+- 邮箱：policy_user@test.local
+- 电话：13800000000
+
+用例1：密码过期
+步骤：
+1. 注册一个可登录用户 policy_user。
+2. 在数据库执行：
+   UPDATE Users SET PasswordChangedTime = DATEADD(DAY, -2, GETDATE()) WHERE Username = 'policy_user'
+3. 发起登录。
+预期：
+- 服务端返回 FAILED|MUST_CHANGE_PASSWORD
+
+用例2：账户锁定
+步骤：
+1. 在数据库执行：
+   UPDATE Users SET FailedLoginAttempts = 0, IsLocked = 0 WHERE Username = 'policy_user'
+2. 连续 3 次使用错误口令登录。
+3. 第 4 次再次登录。
+预期：
+- 前 3 次返回 FAILED|Wrong
+- 第 4 次返回 FAILED|LOCKED
+
+用例3：僵尸账户
+步骤：
+1. 在数据库执行：
+   UPDATE Users
+   SET IsLocked = 0,
+       FailedLoginAttempts = 0,
+       PasswordChangedTime = GETDATE(),
+       LastActivityTime = DATEADD(DAY, -2, GETDATE())
+   WHERE Username = 'policy_user'
+2. 发起登录。
+预期：
+- 服务端返回 FAILED|INACTIVE_ACCOUNT
+
+说明
+- 这些用例只验证本次新增的最小策略入口。
+- 不覆盖长度/复杂度策略，因为当前协议下服务端拿不到明文口令。
+- 如果 LastActivityTime 为空，僵尸账户策略不会生效；这是当前最小实现的既定行为。

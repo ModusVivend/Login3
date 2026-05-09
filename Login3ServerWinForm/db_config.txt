@@ -1,0 +1,29 @@
+# 数据库连接配置文件
+# 格式: 键=值
+
+# 数据库服务器地址
+server=DESKTOP-2M1J7JB\HOS
+
+# 数据库名称
+database=LoginDB
+
+# 用户名 (留空使用Windows认证)
+username=
+
+# 密码 (留空使用Windows认证)  
+password=
+
+# 是否使用Windows认证 (true/false)
+useWindowsAuth=true
+
+# 连接超时时间(秒)
+timeout=30
+
+# 说明:
+# - 使用Windows认证时，username和password应该留空
+# - 使用SQL Server认证时，useWindows认证设为false，并提供用户名密码
+# - 可以使用以下常见服务器地址:
+#   (local) - 本地默认实例
+#   localhost - 本地
+#   127.0.0.1 - 本地IP
+#   . 或 .\SQLEXPRESS - 本地SQL Server Express
