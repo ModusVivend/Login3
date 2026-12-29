@@ -38,7 +38,7 @@ def server(folder):
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         probe.bind(('127.0.0.1', 5187))
-    proc = subprocess.Popen(['dotnet', ROOT / 'Api/bin/Debug/net10.0/Login3.Api.dll'],
+    proc = subprocess.Popen(['dotnet', ROOT / 'Api/bin/Debug/net8.0/Login3.Api.dll'],
                             env=dict(os.environ, LOGIN3_DATA=folder, LOGIN3_ADMIN_PASSWORD=password,
                                      Logging__LogLevel__Default='Warning'))
     try:

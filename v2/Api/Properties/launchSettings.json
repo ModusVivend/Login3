@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Login3.Api": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "environmentVariables": {
+        "LOGIN3_INTERACTIVE_SETUP": "1"
+      }
+    }
+  }
+}

@@ -1,27 +1,30 @@
-# Login3 v2 · 本机试用版
+# Login3 · Visual Studio 2022 源码版
 
-在同一台电脑运行 Avalonia 和 ASP.NET Core。只有服务端访问 SQLite，无需安装 SQL Server、MongoDB 或独立数据库服务。适合小规模单机验证。数据库文件默认位于系统用户的本地应用数据目录 Login3-v2/login3.db。Windows 下即 `%LOCALAPPDATA%\Login3-v2\login3.db`。备份前先退出应用，再复制整个数据目录。
+## 第一次打开
 
-## Windows x64 发布包
+1. 使用 Visual Studio Installer 将 VS 2022 更新到 17.14，勾选「.NET 桌面开发」「ASP.NET 和 Web 开发」。确认终端 dotnet --list-sdks 包含 8.0.x，缺少时安装 .NET 8 SDK。无需安装 C++、MFC 或单独的数据库服务。
+2. 完整解压，双击 Login3.VS2022.sln。首次打开需要联网还原 NuGet 包。按 Ctrl+Shift+B 生成解决方案。
+3. 在启动配置选择 Login3 - API + Desktop，按 F5。若未显示该项，右键解决方案 → 配置启动项目 → 多个启动项目。按顺序将 Login3.Api 和 Login3.Desktop 设为启动，Login3.Contracts 设为无。API 使用 Login3.Api 配置。
+4. 切换到服务端控制台。首次初始化时输入两次管理员密码（12–128 位，不显示输入），等出现监听 5187 的消息后再使用桌面窗口。若曾在同一用户下运行 Windows 试用版，将沿用相同数据库和已有 admin 密码。请先关闭旧实例。
+5. 在桌面窗口注册测试用户，然后用 admin 登录并选中申请，点击通过。退出后用新账户登录。停止调试请按 Shift+F5。
 
-解压到本机目录，在该目录的 PowerShell 中运行 `.\Start.ps1`。脚本仅用于已发布的目录，需系统允许本地 PowerShell 脚本。首次输入 12–128 位管理员密码，输入时不会显示。脚本启动 API 后打开桌面窗口，关闭窗口会停止 API。若策略禁止脚本，可按下方方式设置环境变量后手动依次启动 Api 和 Desktop 目录中的 exe。发布包自带 .NET 运行时，未进行代码签名。仅用测试数据。
+## 源码入口
 
-1. 新建一个普通账户。用户名支持中文、英文字母、数字和下划线，限 3–32 位。
-2. 用 admin 和首次设置的密码登录。选中申请后通过或拒绝，检查下方最近 100 条审批记录。拒绝后用户名仍保留。
-3. 退出，再以已通过的账户登录。普通用户页当前仅用于确认账户状态。
-4. 重启后数据保留。服务重启或登录 30 分钟后会话失效。
+| 项目 | 从哪里开始 |
+|---|---|
+| Login3.Desktop | MainWindow.axaml 编辑界面，Dashboard.cs 设置登录和审批断点 |
+| Login3.Api | Program.cs 查看接口，AccountStore.cs 查看 SQLite 事务 |
+| Login3.Contracts | Models.cs 查看请求和响应类型 |
 
-## 从源码运行
+使用 TRAE、Qoder 或其他 AI 编辑器时，打开包含解决方案的文件夹，指定先阅读 AGENTS.md 和本说明。建议提示词如下。
 
-需要 .NET 10 SDK。在 v2 下执行 `dotnet build`。首次运行服务端时在 PowerShell 设置环境变量，避免在命令历史里记录密码。
+> 请先阅读 AGENTS.md 与 README.md，沿着 Dashboard → Contracts → API → AccountStore 梳理本次需求涉及的调用，保持 VS 2022 和 .NET 8 兼容。每次只修改当前需求相关文件，完成后执行构建与回归测试，并说明未验证的内容。
 
-```powershell
-$secret = Read-Host 'Admin password (12-128 characters)' -AsSecureString
-$env:LOGIN3_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
-try { dotnet run --project Api } finally { Remove-Item Env:LOGIN3_ADMIN_PASSWORD }
-```
+## 命令行备选方式
 
-另开终端，在 v2 下执行 `dotnet run --project Desktop`。后续启动已初始化的库无需设置密码变量。服务端地址固定为 http://127.0.0.1:5187。关闭服务后可执行 `python3 tests/smoke.py`，需要 Python 3.10+ 和 Debug 构建。测试使用临时库并主动模拟一次写入失败，预期出现一次 500 日志，最后应输出 PASS。
+在解决方案目录运行 dotnet build，然后在两个交互终端分别运行 dotnet run --project Api 和 dotnet run --project Desktop。调试启动配置启用控制台密码提示。非交互启动首次需通过进程环境变量 LOGIN3_ADMIN_PASSWORD 提供初始密码。数据库默认位于 %LOCALAPPDATA%\Login3-v2\login3.db。可通过 LOGIN3_DATA 指定单独的测试目录。Start.ps1 只适用于另行发布的二进制包。
+
+关闭服务后可运行 python tests/smoke.py（Python 3.10+，需 Debug 构建）。它使用临时库，故意触发一次审计写入失败，预期出现一次 500 日志并最终输出 PASS。
 
 ## 当前范围
 

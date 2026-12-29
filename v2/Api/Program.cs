@@ -10,7 +10,7 @@ Directory.CreateDirectory(folder);
 var store = new AccountStore(Path.Combine(folder, "login3.db"));
 if (!store.Initialize())
 {
-    var password = Environment.GetEnvironmentVariable("LOGIN3_ADMIN_PASSWORD");
+    var password = FirstRun.GetPassword();
     if (password is not { Length: >= 12 and <= 128 })
         throw new InvalidOperationException("首次启动请设置 LOGIN3_ADMIN_PASSWORD（12 至 128 个字符）。");
     if (!store.Create(new("admin", password), true))
@@ -22,7 +22,7 @@ app.Use(async (context, next) =>
 {
     var header = context.Request.Headers.Authorization.ToString();
     if (header.StartsWith("Bearer ", StringComparison.Ordinal) &&
-        sessions.TryGetValue<Session>(header.AsSpan(7), out var user))
+        sessions.TryGetValue<Session>(header[7..], out var user))
     {
         context.Items["user"] = user;
         context.Items["token"] = header[7..];

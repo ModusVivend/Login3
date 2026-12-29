@@ -1,0 +1,9 @@
+[
+  {
+    "Name": "Login3 - API + Desktop",
+    "Projects": [
+      { "Path": "Api\\Login3.Api.csproj", "Action": "Start" },
+      { "Path": "Desktop\\Login3.Desktop.csproj", "Action": "Start" }
+    ]
+  }
+]
