@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Api/Login3.Api.csproj" />
+  <Project Path="Contracts/Login3.Contracts.csproj" />
+  <Project Path="Desktop/Login3.Desktop.csproj" />
+</Solution>

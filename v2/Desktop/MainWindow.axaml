@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Login3.Desktop.MainWindow" Title="Login3 · 账户中心" Width="850" Height="610"
+        MinWidth="680" MinHeight="480" Background="#F3F6FA" RequestedThemeVariant="Light">
+  <Window.Styles>
+    <Style Selector="Button"><Setter Property="Padding" Value="18,10"/><Setter Property="CornerRadius" Value="7"/></Style>
+    <Style Selector="Button.primary"><Setter Property="Background" Value="#146657"/><Setter Property="Foreground" Value="White"/></Style>
+  </Window.Styles>
+  <Grid ColumnDefinitions="190,*">
+    <Border Background="#132F36" Padding="22,36">
+      <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Text="Login3" Foreground="White" FontWeight="Bold" FontSize="30"/>
+        <TextBlock Grid.Row="1" Text="账户中心" Foreground="#A1D9CD" Margin="0,6"/>
+        <TextBlock Grid.Row="2" VerticalAlignment="Center" Foreground="White" Text="{Binding Identity}" TextWrapping="Wrap"/>
+        <Button Grid.Row="3" IsVisible="{Binding SignedIn}" Command="{Binding LogoutCommand}" Content="退出登录"/>
+      </Grid>
+    </Border>
+    <Grid Grid.Column="1" Margin="32" RowDefinitions="*,Auto">
+      <Grid IsEnabled="{Binding !Busy}">
+        <StackPanel IsVisible="{Binding !SignedIn}" VerticalAlignment="Center" MaxWidth="380" Spacing="15">
+          <TextBlock Text="登录或申请账户" FontSize="25" FontWeight="SemiBold"/>
+          <TextBlock Text="新账户需要管理员审批后才能登录。" Foreground="#526674"/>
+          <TextBox Text="{Binding Username}" Watermark="用户名" Padding="12"/>
+          <TextBox Text="{Binding Password}" PasswordChar="●" Watermark="密码（12 至 128 位）" Padding="12"/>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Classes="primary" Content="登录" Command="{Binding LoginCommand}"/>
+            <Button Content="申请注册" Command="{Binding RegisterCommand}"/>
+          </StackPanel>
+        </StackPanel>
+        <Grid IsVisible="{Binding Admin}" RowDefinitions="Auto,*,Auto,*">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="待审批账户" FontSize="22" FontWeight="SemiBold"/>
+            <Button Grid.Column="1" Content="刷新" Command="{Binding RefreshCommand}"/>
+          </Grid>
+          <ListBox Grid.Row="1" Margin="0,10" ItemsSource="{Binding Pending}" SelectedItem="{Binding Selected}">
+            <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Username}"/></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Grid.Row="2" Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10" IsEnabled="{Binding HasSelection}">
+              <Button Classes="primary" Content="通过" Command="{Binding ApproveCommand}"/>
+              <Button Content="拒绝" Command="{Binding RejectCommand}"/>
+            </StackPanel>
+            <TextBlock Text="最近审批记录 · UTC" FontSize="17" FontWeight="SemiBold"/>
+          </StackPanel>
+          <ListBox Grid.Row="3" Margin="0,10" ItemsSource="{Binding History}"/>
+        </Grid>
+        <TextBlock IsVisible="{Binding Member}" VerticalAlignment="Center" Text="账户已通过审批，登录成功。" FontSize="20"/>
+      </Grid>
+      <TextBlock Grid.Row="1" Text="{Binding Message}" Foreground="#146657" TextWrapping="Wrap" Margin="0,12,0,0"/>
+    </Grid>
+  </Grid>
+</Window>
